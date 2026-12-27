@@ -1,0 +1,12 @@
+/* wide / tablet: persistent map on right */
+@media (min-width:900px){
+  main{grid-template-columns:420px 1fr;gap:12px;padding:0 12px 12px}
+  #s-map{display:block!important;position:relative;grid-column:2;grid-row:1;inset:auto;border-radius:26px;border:1px solid var(--line);overflow:hidden;height:100%}
+  .screen:not(#s-map){position:relative;grid-column:1;grid-row:1;inset:auto;height:100%;padding-bottom:100px}
+  .screen:not(#s-map):not(.on){display:none}
+  nav{left:12px;width:420px;right:auto}
+  nav button[data-go=map]{display:none}nav{grid-template-columns:repeat(4,1fr)}
+  .sheetwrap{bottom:16px}.toast{bottom:100px}
+  .grid2{grid-template-columns:1fr 1fr}
+}
+@media (min-width:600px) and (max-width:899px){.screen:not(#s-map){padding-left:6%;padding-right:6%}.grid2{grid-template-columns:1fr 1fr}}

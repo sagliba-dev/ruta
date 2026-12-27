@@ -1,0 +1,9 @@
+/* ---- v4: SOS rides on the route box, bottom nav stays during guide, busy card, twisty toggle ---- */
+.sheetwrap{position:absolute;left:12px;right:12px;bottom:var(--nz);z-index:6}
+#s-map.sim .sheetwrap{bottom:calc(var(--nz) + 150px);right:auto}
+#s-map.sim #hazb{top:auto!important;bottom:calc(var(--nz) + 160px)!important}
+.busy{position:absolute;left:12px;right:12px;bottom:var(--nz);display:none;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:var(--ink);color:var(--bg);font-weight:700;box-shadow:var(--sh);z-index:35}
+.busy.on{display:flex}
+.busy i{width:18px;height:18px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.field small.lim{color:var(--faint)}
