@@ -201,20 +201,6 @@ submitAuth = async function () {
   } catch (e) { niceError(e); }
 };
 
-// Real forgot password
-document.addEventListener("click", async e => {
-  const link = e.target.closest("button, a, [onclick]");
-  if (!link || !/^forgot/i.test(link.textContent.trim())) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  const email = val("aEmail").trim();
-  if (!email) return aerr("Type your email first, then tap Forgot password.");
-  try {
-    await auth.sendPasswordResetEmail(email);
-    aerr("If that email has an account, a reset link was sent. Check Spam too.");
-  } catch (err) { niceError(err); }
-}, true);
-
 // RUTA-styled code box
 showCodeBox = function (user) {
   clearInterval(A.tm);
@@ -325,3 +311,68 @@ startSession = function (u, keep) {
   signupDraft = null;
   return enterSession(u, keep);
 };
+
+// RUTA password reset
+const renderBeforeReset = renderAuth;
+renderAuth = function (...args) {
+  const typed = val("aEmail");
+  renderBeforeReset(...args);
+  if (A.step === "forgot") {
+    $("#authBody .sub").textContent = "Enter your Gmail and we'll send you a reset link.";
+    $("#authBody .btn").textContent = "Send reset link";
+    $("#aEmail").value = typed;
+  }
+  if (A.step === "reset") {
+    $("#authBody .stack").insertAdjacentHTML("beforeend",
+      '<div class="field"><label class="lbl">Confirm password</label><input id="aPw2" type="password" autocomplete="new-password"></div>');
+  }
+};
+
+forgotGo = async function () {
+  const email = val("aEmail").trim();
+  if (!email) return aerr("Enter your email address.");
+  const btn = $("#authBody .btn");
+  btn.disabled = true;
+  aerr("");
+  try {
+    const res = await fetch(CODE_URL, { method: "POST", body: JSON.stringify({ action: "reset", email }) });
+    const r = await res.json();
+    if (r.ok) { $("#authBody .sub").textContent = r.message; btn.textContent = "Sent"; return; }
+    aerr(r.message);
+  } catch (e) { aerr("Could not reach the server. Try again."); }
+  btn.disabled = false;
+};
+
+const resetCode = new URLSearchParams(location.search).get("mode") === "resetPassword"
+  ? new URLSearchParams(location.search).get("oobCode") : null;
+
+doReset = async function () {
+  const pw = val("aPw");
+  if (pw.length < 8 || pwScore(pw) < 2) return aerr("Use 8+ characters with a number or capital letter.");
+  if (pw !== val("aPw2")) return aerr("The passwords don't match.");
+  const btn = $("#authBody .btn");
+  btn.disabled = true;
+  try {
+    const email = await auth.verifyPasswordResetCode(resetCode);
+    await auth.confirmPasswordReset(resetCode, pw);
+    history.replaceState(null, "", location.pathname);
+    const { user } = await auth.signInWithEmailAndPassword(email, pw);
+    A.step = "form";
+    startSession({ id: user.email, name: user.displayName || "Rider", type: "email" }, true);
+  } catch (e) { btn.disabled = false; niceError(e); }
+};
+
+if (resetCode) window.addEventListener("load", async () => {
+  $("#auth").classList.add("on");
+  A.mode = "login";
+  try {
+    await auth.verifyPasswordResetCode(resetCode);
+    A.step = "reset";
+    renderAuth();
+  } catch (e) {
+    history.replaceState(null, "", location.pathname);
+    A.step = "forgot";
+    renderAuth();
+    aerr("That reset link has expired or was already used. Request a new one.");
+  }
+});
