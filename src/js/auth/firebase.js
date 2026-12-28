@@ -111,7 +111,7 @@ new MutationObserver(emailOnly).observe(document.getElementById("authBody"), { c
 emailOnly();
 
 // 6-digit code login
-const CODE_URL = "https://script.google.com/macros/s/AKfycbz_Nc1VqEzffx9lvJcrzLdY-S3e-xZE38qfQ8A9wluZZ2uT3j5JXJpLLrleP8jb_73L/exec";
+const CODE_URL = "https://script.google.com/macros/s/AKfycbwF6GAEcFQjRUa4C8ry37pTf-78lfsi7Db5UrqfMkaIs1ldxFQ0nNzk2h3sCrSs-Kuy/exec";
 
 async function askServer(action, code) {
   try {
