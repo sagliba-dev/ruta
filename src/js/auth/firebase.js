@@ -84,3 +84,13 @@ document.addEventListener("input", e => {
   if (!box.matches('#authBody input[placeholder^="9XX"]')) return;
   box.value = box.value.replace(/\D/g, "").replace(/^[^9]+/, "").slice(0, 10);
 }, true);
+
+// Hide mobile number (remove this block to bring it back)
+const renderWithPhone = renderAuth;
+renderAuth = function (...args) {
+  A.method = "email";
+  renderWithPhone(...args);
+  document.querySelectorAll("#authBody button").forEach(b => {
+    if (b.textContent.trim() === "Mobile number") b.parentElement.style.display = "none";
+  });
+};
