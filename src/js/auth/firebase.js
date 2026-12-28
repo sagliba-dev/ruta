@@ -109,3 +109,64 @@ function emailOnly() {
 }
 new MutationObserver(emailOnly).observe(document.getElementById("authBody"), { childList: true, subtree: true });
 emailOnly();
+
+// 6-digit code login
+const CODE_URL = "https://script.google.com/macros/s/AKfycbwfZxAVtiHfJaErMIoX7vWB72NQvuTKHfmI9BVwQtzhY57BzlmKgincmvjnoDd6QbBN7g/exec";
+
+async function askServer(action, code) {
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    const res = await fetch(CODE_URL, { method: "POST", body: JSON.stringify({ action, idToken, code }) });
+    return await res.json();
+  } catch (e) {
+    return { ok: false, message: "Could not reach the code server. Try again." };
+  }
+}
+
+function showCodeBox(user) {
+  const wrap = document.body.appendChild(document.createElement("div"));
+  wrap.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center";
+  wrap.innerHTML = `<div style="background:#fff;color:#111;padding:24px;border-radius:16px;width:280px;text-align:center">
+    <h3>Enter your code</h3>
+    <p id="cMsg">Sending code...</p>
+    <input id="cIn" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="font-size:24px;letter-spacing:8px;text-align:center;width:100%;box-sizing:border-box;padding:8px">
+    <p><button id="cOk">Verify</button> <button id="cNew">Resend</button> <button id="cNo">Cancel</button></p>
+  </div>`;
+  const q = s => wrap.querySelector(s);
+  const send = async () => {
+    q("#cMsg").textContent = "Sending code...";
+    const r = await askServer("send");
+    q("#cMsg").textContent = r.ok ? "Code sent to " + user.email + ". Check Spam too." : r.message;
+  };
+  q("#cIn").oninput = e => e.target.value = e.target.value.replace(/\D/g, "");
+  q("#cNew").onclick = send;
+  q("#cNo").onclick = () => { wrap.remove(); auth.signOut(); };
+  q("#cOk").onclick = async () => {
+    q("#cOk").disabled = true;
+    const r = await askServer("verify", q("#cIn").value);
+    q("#cOk").disabled = false;
+    if (!r.ok) return q("#cMsg").textContent = r.message;
+    await user.reload();
+    wrap.remove();
+    startSession({ id: user.email, name: user.displayName || "Rider", type: "email" }, true);
+  };
+  send();
+}
+
+const codeBaseSubmit = submitAuth;
+submitAuth = async function () {
+  if (A.method !== "email") return codeBaseSubmit();
+  const email = val("aEmail").trim(), pw = val("aPw");
+  try {
+    let user;
+    if (A.mode === "signup") {
+      const name = val("aName");
+      ({ user } = await auth.createUserWithEmailAndPassword(email, pw));
+      await user.updateProfile({ displayName: name });
+    } else {
+      ({ user } = await auth.signInWithEmailAndPassword(email, pw));
+    }
+    if (user.emailVerified) return startSession({ id: user.email, name: user.displayName || "Rider", type: "email" }, true);
+    showCodeBox(user);
+  } catch (e) { niceError(e); }
+};
