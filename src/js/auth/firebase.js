@@ -272,3 +272,57 @@ showCodeBox = function (user) {
   };
   send();
 };
+
+// Keep sign-up details on Go back (held in memory only, never saved)
+let signupDraft = null;
+
+const codeScreen = showCodeBox;
+showCodeBox = function (user) {
+  if ($("#aName")) signupDraft = {
+    name: val("aName"), email: val("aEmail"), pw: val("aPw"), cc: val("aCC"),
+    terms: !!($("#aTerms") && $("#aTerms").checked)
+  };
+  codeScreen(user);
+  $("#cNo").onclick = () => {
+    clearInterval(A.tm);
+    A.step = "form"; A.mode = "signup"; A.method = "email";
+    renderAuth();
+    const d = signupDraft;
+    if (!d) return;
+    $("#aName").value = d.name;
+    $("#aEmail").value = d.email;
+    $("#aPw").value = d.pw;
+    $("#aCC").value = d.cc;
+    $("#aTerms").checked = d.terms;
+    pwMeter();
+  };
+};
+
+// Pressing Create account again reuses the unfinished account
+const signupSubmit = submitAuth;
+submitAuth = async function () {
+  const u = auth.currentUser;
+  if (A.method !== "email" || A.mode !== "signup" || !u || u.emailVerified) return signupSubmit();
+  aerr("");
+  const name = val("aName").trim(), email = val("aEmail").trim().toLowerCase(), pw = val("aPw");
+  try {
+    if (u.email !== email) {
+      await u.delete().catch(() => auth.signOut());
+      return signupSubmit();
+    }
+    if (!name) return aerr("Enter your name.");
+    if (pw.length < 8) return aerr("Password needs at least 8 characters.");
+    if (!$("#aTerms").checked) return aerr("Please agree to the Terms and Privacy Policy.");
+    await u.updatePassword(pw);
+    await u.updateProfile({ displayName: name });
+    showCodeBox(u);
+  } catch (e) { niceError(e); }
+};
+
+// Save the engine cc once the account is verified
+const enterSession = startSession;
+startSession = function (u, keep) {
+  if (signupDraft && u.id === signupDraft.email.trim().toLowerCase() && +signupDraft.cc) u.cc = +signupDraft.cc;
+  signupDraft = null;
+  return enterSession(u, keep);
+};
