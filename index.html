@@ -8,8 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>RUTA — Rider Route Planner</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'">
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script>window.maplibregl||document.write('<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"><\/script>')</script>
+<script defer src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <link rel="stylesheet" href="src/css/layout/base.css">
 <link rel="stylesheet" href="src/css/map/base-map.css">
 <link rel="stylesheet" href="src/css/ui/modal-toast.css">
@@ -21,6 +20,7 @@
 <link rel="stylesheet" href="src/css/guide/live-guide.css">
 <link rel="stylesheet" href="src/css/ui/settings-theme.css">
 <link rel="stylesheet" href="src/css/ui/v4-fixes.css">
+<style id="boot">#authBody:not(:has(.h1))::before{content:"Loading RUTA...";display:block;text-align:center}</style>
 </head>
 <body>
 <div id="app">
@@ -131,27 +131,27 @@
 <div class="modal" id="modal"><div id="modalBody"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="src/js/config/data.js"></script>
-<script src="src/js/core/state.js"></script>
-<script src="src/js/core/settings.js"></script>
-<script src="src/js/core/rules.js"></script>
-<script src="src/js/planner/recalc-edit-share.js"></script>
-<script src="src/js/core/geo.js"></script>
-<script src="src/js/planner/engine.js"></script>
-<script src="src/js/ui/render.js"></script>
-<script src="src/js/ui/nav.js"></script>
-<script src="src/js/ui/modals.js"></script>
-<script src="src/js/auth/accounts.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="src/js/auth/firebase.js"></script>
-<script src="src/js/map/gps.js"></script>
-<script src="src/js/routing/osrm.js"></script>
-<script src="src/js/map/map.js"></script>
-<script src="src/js/guide/guide-and-reviews.js"></script>
-<script src="src/js/map/controls.js"></script>
-<script src="src/js/reviews/score-and-sentiment.js"></script>
-<script src="src/js/main.js"></script>
+<script defer src="src/js/config/data.js"></script>
+<script defer src="src/js/core/state.js"></script>
+<script defer src="src/js/core/settings.js"></script>
+<script defer src="src/js/core/rules.js"></script>
+<script defer src="src/js/planner/recalc-edit-share.js"></script>
+<script defer src="src/js/core/geo.js"></script>
+<script defer src="src/js/planner/engine.js"></script>
+<script defer src="src/js/ui/render.js"></script>
+<script defer src="src/js/ui/nav.js"></script>
+<script defer src="src/js/ui/modals.js"></script>
+<script defer src="src/js/auth/accounts.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="src/js/auth/firebase.js"></script>
+<script defer src="src/js/map/gps.js"></script>
+<script defer src="src/js/routing/osrm.js"></script>
+<script defer src="src/js/map/map.js"></script>
+<script defer src="src/js/guide/guide-and-reviews.js"></script>
+<script defer src="src/js/map/controls.js"></script>
+<script defer src="src/js/reviews/score-and-sentiment.js"></script>
+<script defer src="src/js/main.js"></script>
 <style id="center-auth">#auth.on{display:flex!important;flex-direction:column!important;justify-content:safe center!important;align-items:center!important;overflow-y:auto}:where(#auth>*){width:100%}#auth.on>*{flex-shrink:0}</style>
 </body>
 </html>
