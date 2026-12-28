@@ -94,3 +94,18 @@ renderAuth = function (...args) {
     if (b.textContent.trim() === "Mobile number") b.parentElement.style.display = "none";
   });
 };
+
+// Force email only (remove this block to bring the number back)
+function emailOnly() {
+  const buttons = [...document.querySelectorAll("#authBody button")];
+  const phone = buttons.find(b => b.textContent.trim() === "Mobile number");
+  if (!phone) return;
+  if (document.querySelector('#authBody input[placeholder^="9XX"]')) {
+    const email = buttons.find(b => b.textContent.trim() === "Email");
+    if (email) email.click();
+    return;
+  }
+  phone.parentElement.style.display = "none";
+}
+new MutationObserver(emailOnly).observe(document.getElementById("authBody"), { childList: true, subtree: true });
+emailOnly();
