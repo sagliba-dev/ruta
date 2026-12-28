@@ -18,7 +18,7 @@ function formView(){
   const su=A.mode==="signup",ph=A.method==="phone";
   return`<h1 class="h1">${su?"Create your account":"Welcome back, rider"}</h1>
   <p class="sub">${su?"Free. Your bike profile makes every route fit your motorcycle.":"Log in to get your saved rides and bike profile."}</p>
-  <button class="soc" onclick="A.step='google';renderAuth()">${GSVG}Continue with Google</button>
+  <button class="soc" onclick="realGoogle()">${GSVG}Continue with Google</button>
   <div class="or"><span>or use</span></div>
   <div class="seg" style="margin-bottom:14px"><button class="${ph?"on":""}" onclick="setMethod('phone')">Mobile number</button><button class="${ph?"":"on"}" onclick="setMethod('email')">Email</button></div>
   <div class="stack">
@@ -45,7 +45,7 @@ function otpView(){
   <button class="btn" onclick="verifyOtp()">Verify</button>
   <div class="between" style="margin-top:14px"><button class="lnk" id="resend" ${A.cd>0?"disabled":""} onclick="sendCode()">${A.cd>0?"Resend in "+A.cd+"s":"Resend code"}</button><button class="lnk" onclick="A.step='form';renderAuth()">Go back</button></div>`;
 }
-const googleView=()=>`<h1 class="h1">Continue with Google</h1><p class="sub">Demo: pick any Gmail address. No request goes to Google. A real build needs a Google OAuth client ID and a server.</p>
+const googleView=()=>`<h1 class="h1">Continue with Google</h1><p class="sub">
   <div class="stack"><div class="field"><label class="lbl">Gmail address</label><input id="gMail" type="email" placeholder="you@gmail.com" autocomplete="email"></div></div>
   <div class="err" id="authErr"></div><button class="btn" onclick="googleIn()">Continue</button>
   <p class="swap"><a href="#" onclick="A.step='form';renderAuth();return false">Back</a></p>`;
