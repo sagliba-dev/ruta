@@ -32,15 +32,34 @@ submitAuth = async function () {
   } catch (e) { niceError(e); }
 };
 
-// Email only: hide the Mobile number tab and the prototype note
+// Hide the prototype note
 const oldRender = renderAuth;
 renderAuth = function (...args) {
-  A.method = "email";
   oldRender(...args);
-  document.querySelectorAll("#authBody button").forEach(b => {
-    if (b.textContent.trim() === "Mobile number") b.parentElement.style.display = "none";
-  });
   document.querySelectorAll("#authBody .fine").forEach(el => el.remove());
+};
+
+// Mobile number login (Firebase test numbers on the free plan)
+const emailSubmit = submitAuth;
+let captcha;
+submitAuth = async function () {
+  if (A.method === "email") return emailSubmit();
+  const box = document.querySelector('#authBody input[placeholder^="9XX"]');
+  const num = box.value.replace(/\D/g, "").replace(/^(63|0)/, "");
+  if (!/^9\d{9}$/.test(num)) return aerr("Enter a valid mobile number.");
+  const name = document.getElementById("aName") ? val("aName") : "";
+  try {
+    if (!captcha) {
+      const div = document.body.appendChild(document.createElement("div"));
+      captcha = new firebase.auth.RecaptchaVerifier(div, { size: "invisible" });
+    }
+    const sent = await auth.signInWithPhoneNumber("+63" + num, captcha);
+    const code = prompt("Enter the 6-digit code");
+    if (!code) return;
+    const { user } = await sent.confirm(code.trim());
+    if (name) await user.updateProfile({ displayName: name });
+    startSession({ id: "p:" + user.phoneNumber, name: user.displayName || "Rider", type: "phone" }, true);
+  } catch (e) { niceError(e); }
 };
 
 // Friendly error messages
@@ -58,3 +77,10 @@ function niceError(e) {
   };
   aerr(msg[e.code] || "Something went wrong. Please try again.");
 }
+
+// Mobile number limit: digits only, starts with 9, max 10 digits
+document.addEventListener("input", e => {
+  const box = e.target;
+  if (!box.matches('#authBody input[placeholder^="9XX"]')) return;
+  box.value = box.value.replace(/\D/g, "").replace(/^[^9]+/, "").slice(0, 10);
+}, true);
