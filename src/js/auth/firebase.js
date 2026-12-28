@@ -214,3 +214,61 @@ document.addEventListener("click", async e => {
     aerr("If that email has an account, a reset link was sent. Check Spam too.");
   } catch (err) { niceError(err); }
 }, true);
+
+// RUTA-styled code box
+showCodeBox = function (user) {
+  clearInterval(A.tm);
+  A.step = "otp";
+  const dest = user.email.replace(/^(.{2}).*(@.*)$/, "$1\u2022\u2022\u2022$2");
+  $("#authBody").innerHTML = `<div class="logo big"><i></i>RUTA</div>
+    <h1 class="h1">Enter your code</h1>
+    <p class="sub" id="cMsg">Sending code...</p>
+    <input class="otp" id="aOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7">
+    <div class="err" id="authErr"></div>
+    <button class="btn" id="cOk">Verify</button>
+    <div class="between" style="margin-top:14px"><button class="lnk" id="resend">Resend code</button><button class="lnk" id="cNo">Go back</button></div>`;
+  $("#auth").classList.add("on");
+  const input = $("#aOtp"), ok = $("#cOk"), again = $("#resend"), msg = $("#cMsg");
+
+  const send = async () => {
+    aerr("");
+    again.disabled = true;
+    msg.textContent = "Sending code...";
+    const r = await askServer("send");
+    if (r.ok) msg.textContent = "We sent a 6-digit code to " + dest + ". Check Spam too.";
+    else { msg.textContent = "Enter the 6-digit code for " + dest + "."; aerr(r.message); }
+    let left = 60;
+    clearInterval(A.tm);
+    const tick = () => {
+      again.disabled = left > 0;
+      again.textContent = left > 0 ? "Resend in " + left + "s" : "Resend code";
+      if (left-- <= 0) clearInterval(A.tm);
+    };
+    tick();
+    A.tm = setInterval(tick, 1000);
+  };
+
+  const verify = async () => {
+    if (ok.disabled) return;
+    if (input.value.length !== 6) return aerr("Enter all 6 digits.");
+    ok.disabled = true;
+    aerr("");
+    const r = await askServer("verify", input.value);
+    if (!r.ok) { ok.disabled = false; return aerr(r.message); }
+    clearInterval(A.tm);
+    await user.reload();
+    A.step = "form";
+    startSession({ id: user.email, name: user.displayName || "Rider", type: "email" }, true);
+  };
+
+  input.oninput = () => { input.value = input.value.replace(/\D/g, ""); if (input.value.length === 6) verify(); };
+  ok.onclick = verify;
+  again.onclick = send;
+  $("#cNo").onclick = async () => {
+    clearInterval(A.tm);
+    await user.delete().catch(() => auth.signOut());
+    A.step = "form";
+    renderAuth();
+  };
+  send();
+};
