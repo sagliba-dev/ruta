@@ -140,7 +140,7 @@ function showCodeBox(user) {
   };
   q("#cIn").oninput = e => e.target.value = e.target.value.replace(/\D/g, "");
   q("#cNew").onclick = send;
-  q("#cNo").onclick = () => { wrap.remove(); auth.signOut(); };
+  q("#cNo").onclick = () => { wrap.remove(); user.delete().catch(() => auth.signOut()); };
   q("#cOk").onclick = async () => {
     q("#cOk").disabled = true;
     const r = await askServer("verify", q("#cIn").value);
@@ -167,6 +167,36 @@ submitAuth = async function () {
       ({ user } = await auth.signInWithEmailAndPassword(email, pw));
     }
     if (user.emailVerified) return startSession({ id: user.email, name: user.displayName || "Rider", type: "email" }, true);
+    showCodeBox(user);
+  } catch (e) { niceError(e); }
+};
+
+// Signup-only verification
+submitAuth = async function () {
+  if (A.method !== "email") return codeBaseSubmit();
+  const email = val("aEmail").trim(), pw = val("aPw");
+  const enter = u => startSession({ id: u.email, name: u.displayName || "Rider", type: "email" }, true);
+  try {
+    if (A.mode !== "signup") {
+      const { user } = await auth.signInWithEmailAndPassword(email, pw);
+      if (user.emailVerified) return enter(user);
+      await auth.signOut();
+      return aerr("Sign up not finished. Tap Create account with the same details.");
+    }
+    const name = val("aName").trim();
+    const agree = document.querySelector('#authBody input[type="checkbox"]');
+    if (!name) return aerr("Enter your name.");
+    if (agree && !agree.checked) return aerr("Please agree to the Terms and Privacy Policy.");
+    let user;
+    try {
+      ({ user } = await auth.createUserWithEmailAndPassword(email, pw));
+    } catch (e) {
+      if (e.code !== "auth/email-already-in-use") throw e;
+      try { ({ user } = await auth.signInWithEmailAndPassword(email, pw)); }
+      catch (_) { throw e; }
+      if (user.emailVerified) { await auth.signOut(); throw e; }
+    }
+    await user.updateProfile({ displayName: name });
     showCodeBox(user);
   } catch (e) { niceError(e); }
 };
