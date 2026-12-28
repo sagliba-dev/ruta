@@ -200,3 +200,17 @@ submitAuth = async function () {
     showCodeBox(user);
   } catch (e) { niceError(e); }
 };
+
+// Real forgot password
+document.addEventListener("click", async e => {
+  const link = e.target.closest("button, a, [onclick]");
+  if (!link || !/^forgot/i.test(link.textContent.trim())) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const email = val("aEmail").trim();
+  if (!email) return aerr("Type your email first, then tap Forgot password.");
+  try {
+    await auth.sendPasswordResetEmail(email);
+    aerr("If that email has an account, a reset link was sent. Check Spam too.");
+  } catch (err) { niceError(err); }
+}, true);
