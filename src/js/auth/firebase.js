@@ -75,7 +75,7 @@ function niceError(e) {
     "auth/popup-blocked": "Allow popups for this site, then try again.",
     "auth/network-request-failed": "No internet connection. Please try again."
   };
-  aerr(msg[e.code] || "Something went wrong. Please try again.");
+  aerr(msg[e.code] || "Something went wrong (" + (e.code || e.message) + "). Please try again.");
 }
 
 // Mobile number limit: digits only, starts with 9, max 10 digits
@@ -313,8 +313,7 @@ submitAuth = async function () {
     if (!name) return aerr("Enter your name.");
     if (pw.length < 8) return aerr("Password needs at least 8 characters.");
     if (!$("#aTerms").checked) return aerr("Please agree to the Terms and Privacy Policy.");
-    await u.updatePassword(pw);
-    await u.updateProfile({ displayName: name });
+    try { await u.updatePassword(pw); await u.updateProfile({ displayName: name }); } catch (_) { await auth.signOut(); return signupSubmit(); }
     showCodeBox(u);
   } catch (e) { niceError(e); }
 };
