@@ -312,39 +312,99 @@ startSession = function (u, keep) {
   return enterSession(u, keep);
 };
 
-// RUTA password reset
+// RUTA password reset (code version)
+let fp = { email: "", code: "" };
+
+async function forgotServer(action, extra) {
+  try {
+    const res = await fetch(CODE_URL, { method: "POST",
+      body: JSON.stringify(Object.assign({ action, email: fp.email }, extra)) });
+    return await res.json();
+  } catch (e) { return { ok: false, message: "Could not reach the server. Try again." }; }
+}
+
 const renderBeforeReset = renderAuth;
 renderAuth = function (...args) {
   const typed = val("aEmail");
   renderBeforeReset(...args);
   if (A.step === "forgot") {
-    $("#authBody .sub").textContent = "Enter your Gmail and we'll send you a reset link.";
-    $("#authBody .btn").textContent = "Send reset link";
-    $("#aEmail").value = typed;
+    $("#authBody .h1").textContent = "Find your account";
+    $("#authBody .sub").textContent = "Enter your email and we'll send you a 6-digit code.";
+    $("#authBody .btn").textContent = "Continue";
+    $("#aEmail").value = typed || fp.email;
   }
   if (A.step === "reset") {
     $("#authBody .stack").insertAdjacentHTML("beforeend",
       '<div class="field"><label class="lbl">Confirm password</label><input id="aPw2" type="password" autocomplete="new-password"></div>');
+    $("#authBody .sub").textContent = "Create a new password for " + fp.email + ".";
+    $("#authBody .btn").textContent = "Change password";
+    $("#authBody .btn").insertAdjacentHTML("afterend",
+      '<p class="swap"><a href="#" onclick="setMode(\'login\');return false">Cancel</a></p>');
   }
 };
 
+function showResetCode() {
+  clearInterval(A.tm);
+  A.step = "otp";
+  $("#authBody").innerHTML = `<div class="logo big"><i></i>RUTA</div>
+    <h1 class="h1">Enter security code</h1>
+    <p class="sub" id="fMsg"></p>
+    <input class="otp" id="fCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7">
+    <div class="err" id="authErr"></div>
+    <button class="btn" id="fOk">Continue</button>
+    <div class="between" style="margin-top:14px"><button class="lnk" id="fAgain">Resend code</button><button class="lnk" id="fBack">Not you?</button></div>`;
+  $("#fMsg").textContent = "If " + fp.email + " has a RUTA account, we sent it a code. Check Spam too.";
+  const input = $("#fCode"), ok = $("#fOk"), again = $("#fAgain");
+  const countdown = () => {
+    let left = 60;
+    const tick = () => {
+      again.disabled = left > 0;
+      again.textContent = left > 0 ? "Resend in " + left + "s" : "Resend code";
+      if (left-- <= 0) clearInterval(A.tm);
+    };
+    clearInterval(A.tm);
+    tick();
+    A.tm = setInterval(tick, 1000);
+  };
+  const check = async () => {
+    if (ok.disabled) return;
+    if (input.value.length !== 6) return aerr("Enter all 6 digits.");
+    ok.disabled = true;
+    aerr("");
+    const r = await forgotServer("forgotCheck", { code: input.value });
+    if (!ok.isConnected) return;
+    if (!r.ok) { ok.disabled = false; return aerr(r.message); }
+    clearInterval(A.tm);
+    fp.code = input.value;
+    A.step = "reset";
+    renderAuth();
+  };
+  input.oninput = () => { input.value = input.value.replace(/\D/g, ""); if (input.value.length === 6) check(); };
+  ok.onclick = check;
+  again.onclick = async () => {
+    aerr("");
+    again.disabled = true;
+    const r = await forgotServer("forgotSend");
+    if (!r.ok) aerr(r.message);
+    countdown();
+  };
+  $("#fBack").onclick = () => { clearInterval(A.tm); A.step = "forgot"; renderAuth(); };
+  countdown();
+}
+
 forgotGo = async function () {
-  const email = val("aEmail").trim();
+  const email = val("aEmail").trim().toLowerCase();
   if (!email) return aerr("Enter your email address.");
   const btn = $("#authBody .btn");
   btn.disabled = true;
   aerr("");
-  try {
-    const res = await fetch(CODE_URL, { method: "POST", body: JSON.stringify({ action: "reset", email }) });
-    const r = await res.json();
-    if (r.ok) { $("#authBody .sub").textContent = r.message; btn.textContent = "Sent"; return; }
-    aerr(r.message);
-  } catch (e) { aerr("Could not reach the server. Try again."); }
+  fp = { email, code: "" };
+  const r = await forgotServer("forgotSend");
+  if (!btn.isConnected) return;
+  if (r.ok || /wait a minute/.test(r.message)) return showResetCode();
   btn.disabled = false;
+  aerr(r.message);
 };
-
-const resetCode = new URLSearchParams(location.search).get("mode") === "resetPassword"
-  ? new URLSearchParams(location.search).get("oobCode") : null;
 
 doReset = async function () {
   const pw = val("aPw");
@@ -352,27 +412,13 @@ doReset = async function () {
   if (pw !== val("aPw2")) return aerr("The passwords don't match.");
   const btn = $("#authBody .btn");
   btn.disabled = true;
+  aerr("");
+  const r = await forgotServer("forgotSet", { code: fp.code, password: pw });
+  if (!r.ok) { btn.disabled = false; return aerr(r.message); }
   try {
-    const email = await auth.verifyPasswordResetCode(resetCode);
-    await auth.confirmPasswordReset(resetCode, pw);
-    history.replaceState(null, "", location.pathname);
-    const { user } = await auth.signInWithEmailAndPassword(email, pw);
+    const { user } = await auth.signInWithEmailAndPassword(fp.email, pw);
+    fp = { email: "", code: "" };
     A.step = "form";
     startSession({ id: user.email, name: user.displayName || "Rider", type: "email" }, true);
-  } catch (e) { btn.disabled = false; niceError(e); }
+  } catch (e) { setMode("login"); aerr("Password changed. Log in with your new password."); }
 };
-
-if (resetCode) window.addEventListener("load", async () => {
-  $("#auth").classList.add("on");
-  A.mode = "login";
-  try {
-    await auth.verifyPasswordResetCode(resetCode);
-    A.step = "reset";
-    renderAuth();
-  } catch (e) {
-    history.replaceState(null, "", location.pathname);
-    A.step = "forgot";
-    renderAuth();
-    aerr("That reset link has expired or was already used. Request a new one.");
-  }
-});
