@@ -10,9 +10,11 @@ const auth = firebase.auth();
 
 // Google: opens the real account chooser
 async function realGoogle() {
+  const keep = $("#aKeep") ? $("#aKeep").checked : true;
+  auth.setPersistence(keep ? "local" : "session");
   try {
     const { user } = await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
-    startSession({ id: "g:" + user.email, name: user.displayName, type: "google" }, true);
+    startSession({ id: "g:" + user.email, name: user.displayName, type: "google" }, keep);
   } catch (e) { niceError(e); }
 }
 
@@ -175,7 +177,9 @@ submitAuth = async function () {
 submitAuth = async function () {
   if (A.method !== "email") return codeBaseSubmit();
   const email = val("aEmail").trim(), pw = val("aPw");
-  const enter = u => startSession({ id: u.email, name: u.displayName || "Rider", type: "email" }, true);
+    const keep = $("#aKeep") ? $("#aKeep").checked : true;
+  auth.setPersistence(keep ? "local" : "session");
+  const enter = u => startSession({ id: u.email, name: u.displayName || "Rider", type: "email" }, keep);
   try {
     if (A.mode !== "signup") {
       const { user } = await auth.signInWithEmailAndPassword(email, pw);
@@ -422,3 +426,148 @@ doReset = async function () {
     startSession({ id: user.email, name: user.displayName || "Rider", type: "email" }, true);
   } catch (e) { setMode("login"); aerr("Password changed. Log in with your new password."); }
 };
+
+const appLogout = logout;
+logout = function (toSignup) {
+  auth.signOut();
+  appLogout(toSignup);
+};
+
+// RUTA: Terms of Service + Privacy Policy (paste at the very bottom of your JS file)
+(() => {
+  const EMAIL = "ruta.customerservice@gmail.com";// your team's real email
+  const DATE  = "December 31, 2026";       // date you publish
+
+  document.body.insertAdjacentHTML("beforeend", `
+<style>
+#rl{width:min(640px,94vw);max-height:88vh;padding:0;border:1px solid #2a2f3a;border-radius:16px;background:#12151b;color:#e6e8ec;font:14px/1.6 system-ui,sans-serif}
+#rl::backdrop{background:rgba(0,0,0,.7)}
+#rl header{position:sticky;top:0;display:flex;gap:8px;padding:12px;background:#12151b;border-bottom:1px solid #2a2f3a}
+#rl button{border:0;border-radius:10px;padding:8px 12px;background:#1d2129;color:#e6e8ec;font-weight:700;cursor:pointer}
+#rl button[aria-pressed=true]{background:#ff6a1f;color:#fff}
+#rl .x{margin-left:auto}
+#rl article{padding:4px 20px 24px}
+#rl h2{font-size:20px}#rl h3{font-size:15px;margin:18px 0 4px;color:#ff8a3d}
+.rl-link{color:#ff8a3d;text-decoration:underline;cursor:pointer}
+</style>
+
+<dialog id="rl" aria-label="Terms of Service and Privacy Policy">
+<header>
+  <button type="button" data-tab="terms">Terms of Service</button>
+  <button type="button" data-tab="privacy">Privacy Policy</button>
+  <button type="button" class="x" aria-label="Close">✕</button>
+</header>
+
+<article data-page="terms">
+<h2>Terms of Service</h2>
+<p>Effective date: <span class="rl-date"></span></p>
+<p>RUTA is a motorcycle ride-planning web app for riders in Luzon, developed as an academic research project by J. J. E. Almocera, J. N. P. Catalan, and S. K. A. Sagliba, BS Computer Science, Arellano University. By creating an account or using RUTA, including as a guest, you agree to these Terms.</p>
+<h3>1. Eligibility</h3>
+<p>You must be at least 18 years old. To ride a route, you must hold a valid LTO driver’s license that covers your motorcycle and follow all registration and insurance requirements.</p>
+<h3>2. The service</h3>
+<p>RUTA suggests stops and routes based on your motorcycle, time, budget, and preferences. It may show fuel estimates, toll points, opening hours, reviews, hazards, and safety or ride scores. RUTA does not book, sell, or take payment for anything.</p>
+<h3>3. Estimates only</h3>
+<p>Routes, times, costs, fuel range, opening hours, tolls, hazards, and scores are estimates and may be wrong or outdated. A high safety score does not guarantee a safe road. Check actual conditions and the business or local government before you travel.</p>
+<h3>4. Ride safely and legally</h3>
+<p>You alone are responsible for how you ride. Do not operate your phone while riding (Republic Act No. 10913). Wear a standard protective helmet (Republic Act No. 10054). Road signs, traffic enforcers, and the law always override RUTA. Motorcycles below 400cc are not allowed on expressways, even if a map shows that road.</p>
+<h3>5. Your account</h3>
+<p>Give accurate information, keep your password and verification codes private, and tell us if someone else uses your account.</p>
+<h3>6. Your content and sharing</h3>
+<p>You keep ownership of reviews, hazard reports, and plans you post. You allow RUTA to store, display, and analyze them (including sentiment analysis) to run the service. Only share plans with people you trust. Do not post false, unlawful, abusive, or private information about others, attack the service, or copy its data in bulk. We may remove content or suspend accounts that break these Terms.</p>
+<h3>7. Third-party services</h3>
+<p>Maps, routing, sign-in, and hosting come from third parties with their own terms. They may be unavailable at times.</p>
+<h3>8. Liability</h3>
+<p>RUTA is free and provided “as is.” To the extent Philippine law allows, the developers are not liable for losses from relying on estimates, service interruptions, or your riding decisions. Nothing here limits liability for fraud, gross negligence, or any right that cannot legally be waived.</p>
+<h3>9. Changes, ending use, and law</h3>
+<p>You may stop using RUTA or ask us to delete your account at any time. We will announce important changes in the app and ask you to agree again. Philippine law governs these Terms. Disputes go to the proper Philippine courts.</p>
+<h3>10. Contact</h3>
+<p class="rl-mail"></p>
+</article>
+
+<article data-page="privacy">
+<h2>Privacy Policy</h2>
+<p>Effective date: <span class="rl-date"></span></p>
+<p>This policy follows the Data Privacy Act of 2012 (Republic Act No. 10173). The RUTA developers named in the Terms of Service decide how your data is used.</p>
+<h3>1. What we collect</h3>
+<p><b>Account:</b> name, email, password (handled by Firebase Authentication), basic Google profile if you use Google sign-in, and email verification and password reset codes.<br>
+<b>Sign-up:</b> an account is created before you verify your email. If you go back or do not finish, the unverified account may be kept so you can finish later. You can ask us to delete it.<br>
+<b>Motorcycle and trip:</b> engine size, fuel economy, tank size, start point, budget, riding hours, and preferences.<br>
+<b>Location:</b> your device’s position, only if you allow it.<br>
+<b>Content:</b> saved rides, shared plans, reviews, and hazard reports.<br>
+<b>Technical:</b> data such as IP address and browser type that hosting and map providers receive when your device connects.</p>
+<h3>2. Why, and on what basis</h3>
+<p>To create and secure your account and to plan and save rides (needed to provide the service you asked for). To show your position and guide navigation (your consent). To prevent abuse and improve reliability (our legitimate interest). To comply with the law. We do not sell your data or use it for ads.</p>
+<h3>3. Location</h3>
+<p>Your browser asks before RUTA can read your location. You can refuse or turn it off in your browser settings and type a start point instead. Live navigation will not work without it.</p>
+<h3>4. Who receives data</h3>
+<p>Google (Firebase, sign-in, and Apps Script for verification and password reset emails; during a reset, your new password passes through it), OSRM (route coordinates), OpenFreeMap and terrain providers (map requests), and GitHub Pages (hosting). Some process data outside the Philippines. People you share a plan with can see it, and reviews and hazard reports may be visible to other users. We may disclose data when the law requires it.</p>
+<h3>5. Storage and retention</h3>
+<p>Some data stays in your browser; clearing browser data removes it. Account data is kept while your account is active and deleted within 30 days of a verified deletion request, unless the law requires us to keep it. Data for this research project that is no longer needed will be deleted or anonymized.</p>
+<h3>6. Security</h3>
+<p>We use encrypted connections, Firebase Authentication, and limited access. No system is perfectly secure. If a breach meets the legal threshold, we will notify the National Privacy Commission and affected users within 72 hours of knowing of it.</p>
+<h3>7. Your rights</h3>
+<p>You may be informed, access, correct, object, withdraw consent, request erasure or blocking, get a portable copy, claim damages, and file a complaint with the National Privacy Commission (privacy.gov.ph). Email us; we may need to verify your identity. Withdrawal does not affect earlier lawful processing.</p>
+<h3>8. Age</h3>
+<p>RUTA is for adults 18 and over. If we learn that a minor created an account, we will delete it.</p>
+<h3>9. Changes and contact</h3>
+<p>We will announce important changes in the app.</p>
+<p class="rl-mail"></p>
+</article>
+</dialog>`);
+
+  const dlg = document.getElementById("rl");
+  dlg.querySelectorAll(".rl-date").forEach(e => e.textContent = DATE);
+  dlg.querySelectorAll(".rl-mail").forEach(e => e.textContent = "Privacy and support: " + EMAIL);
+
+  window.openLegal = (tab = "terms") => {
+    dlg.querySelectorAll("[data-page]").forEach(p => p.hidden = p.dataset.page !== tab);
+    dlg.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === tab));
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
+  };
+  dlg.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => openLegal(b.dataset.tab));
+  dlg.querySelector(".x").onclick = () => dlg.close();
+
+  // Turns the text beside the #aTerms checkbox into links, on every re-render
+  const linkTerms = () => {
+    const box = document.getElementById("aTerms");
+    if (!box || box.dataset.linked) return;
+    const label = box.closest("label") || (box.labels && box.labels[0]);
+    if (!label) return;
+    box.dataset.linked = "1";
+    const text = document.createElement("span");
+    text.innerHTML = 'I am at least 18 years old, I agree to the <a href="#" class="rl-link" data-legal="terms">Terms of Service</a>, and I have read the <a href="#" class="rl-link" data-legal="privacy">Privacy Policy</a>.';
+    if (label.contains(box)) label.replaceChildren(box, " ", text);
+    else label.replaceChildren(text);
+  };
+  new MutationObserver(linkTerms).observe(document.body, { childList: true, subtree: true });
+  linkTerms();
+
+  const agreedBefore = () => {
+    try { return JSON.parse(localStorage.getItem("rutaConsent")).version === DATE; } catch { return false; }
+  };
+  const remember = () => {
+    try { localStorage.setItem("rutaConsent", JSON.stringify({ version: DATE, at: new Date().toISOString() })); } catch {}
+  };
+
+  // Capture phase: runs before the app's own click handlers
+  document.addEventListener("click", e => {
+    const link = e.target.closest("[data-legal]");
+    if (link) { e.preventDefault(); e.stopPropagation(); openLegal(link.dataset.legal); return; }
+
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const box = document.getElementById("aTerms");
+    const social = /Continue with Google/i.test(btn.textContent);
+    const create = box && /Create account/i.test(btn.textContent);
+    if (!social && !create) return;
+
+    if (box ? box.checked : agreedBefore()) return remember();
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!box) setMode("signup");   // login screen: send first-timers to the checkbox
+    aerr("Please agree to the Terms of Service and Privacy Policy first.");
+  }, true);
+
+  // Shareable links: yoursite/#terms or yoursite/#privacy
+  if (["#terms", "#privacy"].includes(location.hash)) openLegal(location.hash.slice(1));
+})();
